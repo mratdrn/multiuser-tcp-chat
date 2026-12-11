@@ -1,3 +1,6 @@
+[EN](#en) | [TR](#tr)
+
+<a id="en"></a>
 # Multi-User TCP Chat System
 
 A lightweight, multi-threaded TCP chat system in Python featuring public and private messaging, a bidirectional TCP relay service, per-user rate limiting, and a real-time browser-based monitoring console powered by WebSockets.
@@ -95,3 +98,104 @@ Messages are UTF-8 encoded JSON objects terminated by `\n`:
 
 - **Client -> Server:** `REGISTER`, `PUBLIC`, `PRIVATE`, `EXIT`
 - **Server -> Client:** `ASSIGNED`, `MESSAGE`, `PRIVATE`, `PRIVATE_SENT`, `USER_LIST`, `JOIN`, `LEAVE`, `RATE_LIMIT`, `ERROR`
+
+---
+
+<a id="tr"></a>
+# Çok Kullanıcılı TCP Sohbet Sistemi
+
+Python ile geliştirilmiş; genel ve özel mesajlaşma, çift yönlü TCP relay servisi, kullanıcı bazlı hız sınırlandırma (rate limiting) ve WebSocket destekli canlı tarayıcı izleme konsolu sunan çoklu thread yapısında hafif bir TCP sohbet sistemidir.
+
+---
+
+## Özellikler
+
+- **Eşzamanlı TCP Sunucusu:** İstemci başına bir thread (one-thread-per-client) mimarisi, thread-safe istemci kaydı ve TCP akış bölünmesini (fragmentation) yönetmek için satır sonu (`\n`) ile ayrılmış JSON protokolü.
+- **Genel ve Özel Mesajlaşma:** Bağlı tüm kullanıcılara genel mesaj gönderme veya belirli bir kullanıcıya doğrudan özel mesaj iletme.
+- **Benzersiz Kullanıcı Adı Yönetimi:** İsim çakışmalarını otomatik olarak çözer (ör. `Alex` -> `Alex1`) ve `*` önekini yalnızca relay üzerinden gelen bağlantılara ayırır.
+- **Kullanıcı Bazlı Hız Sınırı (Rate Limiting):** Kayan pencere (sliding-window) limitleyici (`10` saniyede en fazla `5` mesaj); sınır aşıldığında `15` saniye geçici susturma uygular.
+- **TCP Relay Köprüsü:** İsteğe bağlı ara proxy (`chat_relay.py`), kayıt aşamasında istemci adının başına `*` öneki ekler ve trafiği çift yönlü aktarır.
+- **Canlı WebSocket İzleme:** Dahili HTTP + WebSocket sunucusu ile bağlantı, mesajlaşma ve rate-limit olaylarını gerçek zamanlı olarak `monitor.html` ekranına iletir.
+
+---
+
+## Proje Yapısı
+
+- **`chat_server.py`**: Ana TCP sohbet sunucusu, rate limiter, dosya/konsol loglama ve HTTP/WebSocket izleme servisleri.
+- **`chat_client.py`**: Ayrı girdi ve alıcı thread'leriyle çalışan terminal tabanlı TCP sohbet istemcisi.
+- **`chat_relay.py`**: Yönlendirilen istemci bağlantıları için çift yönlü TCP relay proxy'si.
+- **`monitor.html`**: Tarayıcı tabanlı canlı izleme paneli.
+- **`requirements.txt`**: Python bağımlılıkları (`websockets>=12.0`).
+
+---
+
+## Kurulum
+
+Python 3.11+ gerektirir.
+
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+## Kullanım
+
+### 1. Sohbet Sunucusunu Başlatın
+
+```bash
+python chat_server.py
+```
+
+Varsayılan portlar:
+- **TCP Sohbet:** `5000`
+- **TCP Relay Üst Bağlantısı:** `5001`
+- **HTTP İzleme Arayüzü:** `http://localhost:8080/monitor.html`
+- **WebSocket Akışı:** `ws://localhost:8765`
+
+Tüm host ve port değerleri CLI parametreleriyle (`--host`, `--chat-port`, `--relay-port`, `--http-port`, `--ws-port`) özelleştirilebilir.
+
+### 2. Canlı İzleme Ekranını Açın (İsteğe Bağlı)
+
+Aktif kullanıcıları, toplam mesaj sayısını ve canlı sunucu olaylarını görmek için tarayıcıda `http://localhost:8080/monitor.html` adresini açın.
+
+### 3. Sohbet İstemcilerini Bağlayın
+
+```bash
+python chat_client.py --nickname Alice
+python chat_client.py --nickname Bob
+```
+
+### 4. Relay Üzerinden Bağlanın (İsteğe Bağlı)
+
+Relay servisini başlatın (varsayılan olarak `4999` portunu dinler ve `localhost:5001` adresine yönlendirir):
+
+```bash
+python chat_relay.py
+```
+
+İstemciyi relay portu üzerinden bağlayın; kullanıcı adının başına otomatik olarak `*` öneki eklenir (ör. `*Charlie`):
+
+```bash
+python chat_client.py --nickname Charlie --port 4999
+```
+
+---
+
+## İstemci Komutları
+
+| Komut | Açıklama |
+|---|---|
+| `<mesaj>` | Bağlı tüm kullanıcılara genel mesaj gönderir |
+| `/msg <kullanıcı_adı> <mesaj>` | Belirli bir kullanıcıya özel mesaj gönderir |
+| `/users` | Çevrimiçi kullanıcıların listesini görüntüler |
+| `/exit` | Sunucuyla bağlantıyı güvenli şekilde sonlandırır |
+
+---
+
+## İletişim Protokolü
+
+Mesajlar `\n` ile sonlandırılmış UTF-8 kodlu JSON nesneleridir:
+
+- **İstemci -> Sunucu:** `REGISTER`, `PUBLIC`, `PRIVATE`, `EXIT`
+- **Sunucu -> İstemci:** `ASSIGNED`, `MESSAGE`, `PRIVATE`, `PRIVATE_SENT`, `USER_LIST`, `JOIN`, `LEAVE`, `RATE_LIMIT`, `ERROR`
