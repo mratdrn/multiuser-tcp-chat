@@ -1,0 +1,97 @@
+# Multi-User TCP Chat System
+
+A lightweight, multi-threaded TCP chat system in Python featuring public and private messaging, a bidirectional TCP relay service, per-user rate limiting, and a real-time browser-based monitoring console powered by WebSockets.
+
+---
+
+## Features
+
+- **Concurrent TCP Server:** One-thread-per-client architecture with thread-safe client registry and newline-delimited JSON framing to handle TCP stream fragmentation.
+- **Public & Private Messaging:** Broadcast messages to all connected users or send direct messages to specific nicknames.
+- **Unique Nickname Resolution:** Automatically resolves nickname collisions (e.g. `Alex` -> `Alex1`) and reserves the `*` prefix exclusively for relayed connections.
+- **Per-User Rate Limiting:** Sliding-window limiter (`5` messages per `10` seconds) with a `15`-second temporary mute when exceeded.
+- **TCP Relay Bridge:** Optional intermediate proxy (`chat_relay.py`) that rewrites client nicknames with a `*` prefix during registration and forwards traffic bidirectionally.
+- **Live WebSocket Monitoring:** Built-in HTTP + WebSocket server pushing real-time connection, messaging, and rate-limit events to `monitor.html`.
+
+---
+
+## Project Structure
+
+- **`chat_server.py`**: Core TCP chat server, rate limiter, file/console logger, and HTTP/WebSocket monitoring endpoints.
+- **`chat_client.py`**: Terminal-based TCP chat client with separate input and receiver threads.
+- **`chat_relay.py`**: Bidirectional TCP relay proxy for forwarded client connections.
+- **`monitor.html`**: Browser-based live monitoring dashboard.
+- **`requirements.txt`**: Python dependencies (`websockets>=12.0`).
+
+---
+
+## Installation
+
+Requires Python 3.11+.
+
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+## Usage
+
+### 1. Start the Chat Server
+
+```bash
+python chat_server.py
+```
+
+Default ports:
+- **TCP Chat:** `5000`
+- **TCP Relay Upstream:** `5001`
+- **HTTP Monitor UI:** `http://localhost:8080/monitor.html`
+- **WebSocket Stream:** `ws://localhost:8765`
+
+All host and port values can be customized via CLI flags (`--host`, `--chat-port`, `--relay-port`, `--http-port`, `--ws-port`).
+
+### 2. Open the Live Monitor (Optional)
+
+Open `http://localhost:8080/monitor.html` in your browser to view active users, total message count, and live server events.
+
+### 3. Connect Chat Clients
+
+```bash
+python chat_client.py --nickname Alice
+python chat_client.py --nickname Bob
+```
+
+### 4. Connect Through the Relay (Optional)
+
+Start the relay service (listens on port `4999` by default and forwards to `localhost:5001`):
+
+```bash
+python chat_relay.py
+```
+
+Connect a client through the relay port; its nickname will automatically be prefixed with `*` (e.g., `*Charlie`):
+
+```bash
+python chat_client.py --nickname Charlie --port 4999
+```
+
+---
+
+## Client Commands
+
+| Command | Description |
+|---|---|
+| `<message>` | Broadcasts a public message to all connected users |
+| `/msg <nickname> <message>` | Sends a private message to a specific user |
+| `/users` | Displays the list of currently online users |
+| `/exit` | Gracefully disconnects from the server |
+
+---
+
+## Wire Protocol
+
+Messages are UTF-8 encoded JSON objects terminated by `\n`:
+
+- **Client -> Server:** `REGISTER`, `PUBLIC`, `PRIVATE`, `EXIT`
+- **Server -> Client:** `ASSIGNED`, `MESSAGE`, `PRIVATE`, `PRIVATE_SENT`, `USER_LIST`, `JOIN`, `LEAVE`, `RATE_LIMIT`, `ERROR`
