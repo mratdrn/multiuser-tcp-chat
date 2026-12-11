@@ -1,6 +1,5 @@
-[EN](#en) | [TR](#tr)
+[EN](#multi-user-tcp-chat-system) | [TR](#çok-kullanıcılı-tcp-sohbet-sistemi)
 
-<a id="en"></a>
 # Multi-User TCP Chat System
 
 A lightweight, multi-threaded TCP chat system in Python featuring public and private messaging, a bidirectional TCP relay service, per-user rate limiting, and a real-time browser-based monitoring console powered by WebSockets.
@@ -101,7 +100,23 @@ Messages are UTF-8 encoded JSON objects terminated by `\n`:
 
 ---
 
-<a id="tr"></a>
+## Screenshots
+
+### Live WebSocket Monitoring Console
+![Live WebSocket Monitoring Console](assets/monitor.png)
+
+### TCP Relay & Private Messaging
+![TCP Relay and Private Messaging](assets/relay.png)
+
+### Multi-Client Public Chat
+![Multi-Client Public Chat](assets/public-chat.png)
+
+<br>
+
+---
+
+[EN](#multi-user-tcp-chat-system) | [TR](#çok-kullanıcılı-tcp-sohbet-sistemi)
+
 # Çok Kullanıcılı TCP Sohbet Sistemi
 
 Python ile geliştirilmiş; genel ve özel mesajlaşma, çift yönlü TCP relay servisi, kullanıcı bazlı hız sınırlandırma (rate limiting) ve WebSocket destekli canlı tarayıcı izleme konsolu sunan çoklu thread yapısında hafif bir TCP sohbet sistemidir.
@@ -199,3 +214,16 @@ Mesajlar `\n` ile sonlandırılmış UTF-8 kodlu JSON nesneleridir:
 
 - **İstemci -> Sunucu:** `REGISTER`, `PUBLIC`, `PRIVATE`, `EXIT`
 - **Sunucu -> İstemci:** `ASSIGNED`, `MESSAGE`, `PRIVATE`, `PRIVATE_SENT`, `USER_LIST`, `JOIN`, `LEAVE`, `RATE_LIMIT`, `ERROR`
+
+---
+
+## Ekran Görüntüleri
+
+### Canlı WebSocket İzleme Paneli
+![Canlı WebSocket İzleme Paneli](assets/monitor.png)
+
+### TCP Relay ve Özel Mesajlaşma
+![TCP Relay ve Özel Mesajlaşma](assets/relay.png)
+
+### Çoklu İstemci Genel Sohbeti
+![Çoklu İstemci Genel Sohbeti](assets/public-chat.png)
