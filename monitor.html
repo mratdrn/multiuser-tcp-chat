@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chat Server Monitor</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: #121212;
+      color: #f5f5f5;
+      padding: 24px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid #2a2a2a;
+    }
+
+    h1 {
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    #status {
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .status-connected {
+      background-color: #1b5e20;
+      color: #e8f5e9;
+      border: 1px solid #2e7d32;
+    }
+
+    .status-disconnected {
+      background-color: #b71c1c;
+      color: #ffebee;
+      border: 1px solid #c62828;
+    }
+
+    .status-connecting {
+      background-color: #333333;
+      color: #ffffff;
+      border: 1px solid #555555;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: #1c1c1c;
+      border: 1px solid #2e2e2e;
+      border-left: 4px solid #e53935;
+      border-radius: 6px;
+      padding: 18px;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #a0a0a0;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .section-header {
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #cccccc;
+      margin-bottom: 10px;
+      letter-spacing: 0.6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-header::before {
+      content: "";
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background: #ffffff;
+      border-radius: 50%;
+    }
+
+    .section-block {
+      margin-bottom: 24px;
+    }
+
+    #user-list {
+      background: #1c1c1c;
+      border: 1px solid #2e2e2e;
+      border-radius: 6px;
+      padding: 14px;
+      min-height: 52px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .user-pill {
+      background-color: #2a2a2a;
+      color: #ffffff;
+      border: 1px solid #444444;
+      padding: 5px 12px;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .empty-state {
+      font-size: 0.85rem;
+      color: #777777;
+      font-style: italic;
+    }
+
+    #event-log {
+      background: #181818;
+      border: 1px solid #2e2e2e;
+      border-radius: 6px;
+      padding: 14px 16px;
+      height: 380px;
+      overflow-y: auto;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.83rem;
+      line-height: 1.6;
+    }
+
+    .log-line {
+      margin-bottom: 4px;
+      word-break: break-all;
+    }
+
+    .log-time {
+      color: #888888;
+      margin-right: 6px;
+    }
+
+    .ev-init {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .ev-connect {
+      color: #81c784;
+      font-weight: 600;
+    }
+
+    .ev-disconnect {
+      color: #e57373;
+    }
+
+    .ev-public {
+      color: #e0e0e0;
+    }
+
+    .ev-private {
+      color: #ba68c8;
+    }
+
+    .ev-rate_limit {
+      color: #ffb74d;
+      background-color: #2e2415;
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <header>
+      <h1>Server Monitoring Console</h1>
+      <span id="status" class="status-connecting">Connecting...</span>
+    </header>
+
+    <div class="stats-row">
+      <div class="card">
+        <div class="stat-label">Active Users</div>
+        <div class="stat-value" id="user-count">0</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Processed Messages</div>
+        <div class="stat-value" id="msg-count">0</div>
+      </div>
+    </div>
+
+    <div class="section-block">
+      <div class="section-header">Connected Users</div>
+      <div id="user-list">
+        <span class="empty-state">No users online</span>
+      </div>
+    </div>
+
+    <div class="section-block">
+      <div class="section-header">Live Server Events</div>
+      <div id="event-log"></div>
+    </div>
+  </div>
+
+  <script>
+    const WS_URL = "ws://localhost:8765";
+    const statusEl = document.getElementById("status");
+    const logEl = document.getElementById("event-log");
+    const userListEl = document.getElementById("user-list");
+    const userCountEl = document.getElementById("user-count");
+    const msgCountEl = document.getElementById("msg-count");
+
+    let activeUsers = new Set();
+
+    function setStatus(text, cssClass) {
+      statusEl.textContent = text;
+      statusEl.className = cssClass;
+    }
+
+    function appendLog(timeStr, contentText, cssClass) {
+      const line = document.createElement("div");
+      line.className = "log-line " + (cssClass || "");
+
+      const timeSpan = document.createElement("span");
+      timeSpan.className = "log-time";
+      timeSpan.textContent = `[${timeStr}]`;
+
+      const contentSpan = document.createElement("span");
+      contentSpan.textContent = " " + contentText;
+
+      line.appendChild(timeSpan);
+      line.appendChild(contentSpan);
+
+      logEl.appendChild(line);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function renderUsers() {
+      userCountEl.textContent = activeUsers.size;
+      if (activeUsers.size === 0) {
+        userListEl.innerHTML = '<span class="empty-state">No users online</span>';
+        return;
+      }
+      userListEl.innerHTML = "";
+      activeUsers.forEach(u => {
+        const pill = document.createElement("span");
+        pill.className = "user-pill";
+        pill.textContent = u;
+        userListEl.appendChild(pill);
+      });
+    }
+
+    function handleEvent(data) {
+      const ev = data.event;
+      const time = data.ts || "";
+
+      if (ev === "init") {
+        activeUsers = new Set(data.users || []);
+        msgCountEl.textContent = data.msg_count || 0;
+        renderUsers();
+        const names = [...activeUsers].join(", ") || "none";
+        appendLog(time, `[INIT] Connected to monitoring service. Active users: ${names}`, "ev-init");
+
+      } else if (ev === "connect") {
+        activeUsers.add(data.nickname);
+        renderUsers();
+        appendLog(time, `User connected: ${data.nickname} (${data.addr})`, "ev-connect");
+
+      } else if (ev === "disconnect") {
+        activeUsers.delete(data.nickname);
+        renderUsers();
+        appendLog(time, `User disconnected: ${data.nickname}`, "ev-disconnect");
+
+      } else if (ev === "public") {
+        msgCountEl.textContent = data.msg_count || msgCountEl.textContent;
+        appendLog(time, `[PUBLIC] ${data.from}: ${data.text}`, "ev-public");
+
+      } else if (ev === "private") {
+        msgCountEl.textContent = data.msg_count || msgCountEl.textContent;
+        appendLog(time, `[PRIVATE] ${data.from} -> ${data.to}`, "ev-private");
+
+      } else if (ev === "rate_limit") {
+        appendLog(time, `[RATE LIMIT] Threshold exceeded by ${data.nickname}`, "ev-rate_limit");
+
+      } else {
+        appendLog(time, `[EVENT] ${JSON.stringify(data)}`, "");
+      }
+    }
+
+    function connect() {
+      setStatus("Connecting...", "status-connecting");
+      const ws = new WebSocket(WS_URL);
+
+      ws.onopen = () => {
+        setStatus("Connected", "status-connected");
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          handleEvent(data);
+        } catch (e) {
+          appendLog("", "Parse error: " + event.data, "ev-disconnect");
+        }
+      };
+
+      ws.onclose = () => {
+        setStatus("Disconnected (retry in 5s)", "status-disconnected");
+        setTimeout(connect, 5000);
+      };
+
+      ws.onerror = () => {
+        setStatus("Connection error", "status-disconnected");
+      };
+    }
+
+    connect();
+  </script>
+</body>
+
+</html>
